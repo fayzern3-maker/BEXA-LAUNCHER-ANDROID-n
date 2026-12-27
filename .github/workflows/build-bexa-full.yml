@@ -19,6 +19,13 @@ jobs:
           submodules: recursive
           path: amethyst
 
+      - name: Checkout BEXA UI sources
+        uses: actions/checkout@v4
+        with:
+          repository: fayzern3-maker/BEXA-LAUNCHER-ANDROID-n
+          ref: main
+          path: bexa-source
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -95,7 +102,7 @@ jobs:
         working-directory: amethyst
         run: |
           mkdir -p scripts
-          cp ../scripts/apply_bexa_ui.py scripts/apply_bexa_ui.py
+          cp ../bexa-source/scripts/apply_bexa_ui.py scripts/apply_bexa_ui.py
           python3 scripts/apply_bexa_ui.py
 
       - name: Generate supported language list
