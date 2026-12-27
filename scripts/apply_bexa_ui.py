@@ -267,4 +267,98 @@ drawable_dir = root / "res/drawable"
 for name, content in drawables.items():
     (drawable_dir / name).write_text(content, encoding="utf-8")
 
+
+# Restyle the existing mod-loader version browser without changing its Java IDs.
+version_layout = root / "res/layout/fragment_mod_version_list.xml"
+version_layout.write_text("""<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/bexa_background"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:text="‹  BACK"
+        android:textColor="@color/bexa_silver"
+        android:textSize="14sp"
+        android:fontFamily="sans" />
+
+    <TextView
+        android:id="@+id/title_textview"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="VERSIONS"
+        android:textColor="@color/bexa_text"
+        android:textSize="30sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="14dp"
+        android:text="Choose a Minecraft version"
+        android:textColor="@color/bexa_muted"
+        android:textSize="13sp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/bexa_divider" />
+
+    <ExpandableListView
+        android:id="@+id/mod_dl_expandable_version_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="10dp"
+        android:divider="@android:color/transparent"
+        android:dividerHeight="8dp"
+        android:childDivider="@android:color/transparent"
+        android:scrollbarThumbVertical="@color/bexa_silver"
+        android:groupIndicator="@null"
+        android:clipToPadding="false"
+        android:paddingBottom="12dp" />
+
+    <LinearLayout
+        android:id="@+id/mod_dl_retry_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:text="@string/modloader_dl_failed_to_load_list"
+            android:textColor="#FFFF7777"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/forge_installer_retry_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/global_retry" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/mod_dl_list_progress"
+        style="@style/Widget.AppCompat.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:indeterminate="true" />
+</LinearLayout>
+""", encoding="utf-8")
+
 print("BEXA dark glass launcher home UI applied.")
