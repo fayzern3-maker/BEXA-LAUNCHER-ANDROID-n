@@ -33,13 +33,53 @@ jobs:
           test -f source/settings.gradle.kts
           test -f source/app/build.gradle.kts
 
+      - name: Apply verified Kotlin fixes
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("source/app/src/main/java/uz/bexa/launcher/Mods.kt")
+          text = path.read_text(encoding="utf-8")
+
+          pattern = re.compile(r'                val list = JSONArray\(.*?\n                \)', re.S)
+          replacement = '''                val loaders = Uri.encode("""["fabric"]""")
+                val gameVersions = Uri.encode("""["$version"]""")
+                val list = JSONArray(
+                    get("$API/project/${Uri.encode(id)}/version?loaders=$loaders&game_versions=$gameVersions")
+                )'''
+          text, count = pattern.subn(lambda _: replacement, text, count=1)
+          if count != 1:
+              raise SystemExit("Could not locate the expected Modrinth version-query block")
+
+          lines = text.splitlines()
+          fixed = False
+          for i, line in enumerate(lines):
+              if "'/' !in name" in line:
+                  lines[i] = r"                        '/' !in name && '\\' !in name &&"
+                  fixed = True
+                  break
+          if not fixed:
+              raise SystemExit("Could not locate the expected filename validation line")
+
+          text = "\n".join(lines) + "\n"
+          text = text.replace('BEXA-Launcher-Android/0.8.1', 'BEXA-Launcher-Android/0.8.3')
+          path.write_text(text, encoding="utf-8")
+
+          check = path.read_text(encoding="utf-8")
+          assert 'Uri.encode("""["fabric"]""")' in check
+          assert 'Uri.encode("""["$version"]""")' in check
+          assert "'/' !in name && '\\\\' !in name &&" in check
+          print("Verified Mods.kt patch applied.")
+          PY
+
       - name: Build debug APK
         run: gradle --no-daemon -p source :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: BEXA-LAUNCHER-ANDROID-debug
+          name: BEXA-LAUNCHER-ANDROID-0.8.3-debug
           path: source/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
