@@ -1,0 +1,114 @@
+name: BEXA Full Minecraft Launcher
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-amethyst-core:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout Amethyst core
+        uses: actions/checkout@v4
+        with:
+          repository: AngelAuraMC/Amethyst-Android
+          ref: v3_openjdk
+          submodules: recursive
+          path: amethyst
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Download Android Java 8 runtime bundle
+        uses: dawidd6/action-download-artifact@v9
+        with:
+          workflow: build.yml
+          path: amethyst/app_pojavlauncher/src/main/assets/components/jre
+          workflow_conclusion: completed
+          repo: AngelAuraMC/angelauramc-openjdk-build
+          branch: buildjre8
+          name: jre8-pojav
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: false
+          gradle-version: '9.6.1'
+
+      - name: Apply BEXA branding
+        working-directory: amethyst
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          build = Path("app_pojavlauncher/build.gradle")
+          text = build.read_text(encoding="utf-8")
+          replacements = {
+              'applicationId "org.angelauramc.amethyst"': 'applicationId "uz.bexa.launcher"',
+              'resValue "string", "app_name", "Amethyst (Debug)"': 'resValue "string", "app_name", "BEXA LAUNCHER (Debug)"',
+              'resValue "string", "app_short_name", "Amethyst (Debug)"': 'resValue "string", "app_short_name", "BEXA LAUNCHER"',
+              'resValue "string", "app_name", "Amethyst"': 'resValue "string", "app_name", "BEXA LAUNCHER"',
+              'resValue "string", "app_short_name", "Amethyst"': 'resValue "string", "app_short_name", "BEXA LAUNCHER"',
+              "'org.angelauramc.amethyst.debug'": "'uz.bexa.launcher.debug'",
+              "'org.angelauramc.amethyst.scoped.gamefolder.debug'": "'uz.bexa.launcher.scoped.gamefolder.debug'",
+              "'org.angelauramc.amethyst.scoped.controlfolder.debug'": "'uz.bexa.launcher.scoped.controlfolder.debug'",
+              "'org.angelauramc.amethyst.scoped.gamefolder'": "'uz.bexa.launcher.scoped.gamefolder'",
+              "'org.angelauramc.amethyst'": "'uz.bexa.launcher'",
+          }
+          for old, new in replacements.items():
+              if old not in text:
+                  raise SystemExit(f"Expected upstream branding anchor missing: {old}")
+              text = text.replace(old, new)
+          build.write_text(text, encoding="utf-8")
+
+          manifest = Path("app_pojavlauncher/src/main/AndroidManifest.xml")
+          xml = manifest.read_text(encoding="utf-8")
+          if 'android:icon="@mipmap/ic_launcher"' not in xml:
+              raise SystemExit("Launcher icon manifest anchor missing")
+          xml = xml.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/bexa_launcher_icon"')
+          xml = xml.replace('android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@drawable/bexa_launcher_icon"')
+          manifest.write_text(xml, encoding="utf-8")
+
+          icon = Path("app_pojavlauncher/src/main/res/drawable/bexa_launcher_icon.xml")
+          icon.write_text("""<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="48dp"
+              android:height="48dp"
+              android:viewportWidth="48"
+              android:viewportHeight="48">
+              <path android:fillColor="#12161B" android:pathData="M4,4h40v40h-40z"/>
+              <path android:fillColor="#D5DAE0" android:fillType="evenOdd"
+                  android:pathData="M14,11h14l6,6v5l-3,2l3,2v5l-6,6h-14zM20,17v4h7v-4zM20,27v4h7v-4z"/>
+          </vector>
+          """, encoding="utf-8")
+          print("BEXA application ID, launcher label and black/silver icon applied.")
+          PY
+
+      - name: Generate supported language list
+        working-directory: amethyst
+        run: bash scripts/languagelist_updater.sh
+
+      - name: Build BEXA debug APK
+        working-directory: amethyst
+        run: gradle --no-daemon :app_pojavlauncher:assembleDebug
+
+      - name: Rename APK
+        working-directory: amethyst
+        run: |
+          mkdir -p out
+          cp app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/BEXA-LAUNCHER-0.9.0-debug.apk
+
+      - name: Upload BEXA APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BEXA-LAUNCHER-ANDROID-0.9.0-debug
+          path: amethyst/out/BEXA-LAUNCHER-0.9.0-debug.apk
+          if-no-files-found: error
+          retention-days: 14
