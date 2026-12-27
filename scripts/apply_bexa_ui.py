@@ -117,9 +117,10 @@ layout.write_text("""<?xml version="1.0" encoding="utf-8"?>
 
                 <ImageButton
                     android:id="@+id/edit_profile_button"
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:visibility="gone"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bexa_icon_tile"
+                    android:contentDescription="Edit selected profile"
                     android:src="@drawable/ic_edit_profile" />
 
                 <com.kdt.mcgui.MineButton
