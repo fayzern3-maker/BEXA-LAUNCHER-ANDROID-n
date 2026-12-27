@@ -91,6 +91,13 @@ jobs:
           print("BEXA application ID, launcher label and black/silver icon applied.")
           PY
 
+      - name: Apply BEXA custom home UI
+        working-directory: amethyst
+        run: |
+          mkdir -p scripts
+          cp ../scripts/apply_bexa_ui.py scripts/apply_bexa_ui.py
+          python3 scripts/apply_bexa_ui.py
+
       - name: Generate supported language list
         working-directory: amethyst
         run: bash scripts/languagelist_updater.sh
