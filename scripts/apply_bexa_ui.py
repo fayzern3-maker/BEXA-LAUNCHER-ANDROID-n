@@ -70,14 +70,6 @@ layout.write_text("""<?xml version="1.0" encoding="utf-8"?>
                         android:letterSpacing="0.12" />
                 </LinearLayout>
 
-                <ImageButton
-                    android:id="@+id/bexa_settings_hint"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:background="@drawable/bexa_icon_tile"
-                    android:contentDescription="Settings"
-                    android:src="@drawable/ic_menu_settings"
-                    android:tint="@color/bexa_silver" />
             </LinearLayout>
 
             <TextView
