@@ -111,6 +111,15 @@ jobs:
         working-directory: amethyst
         run: python3 ../bexa-source/scripts/apply_bexa_ui.py
 
+      - name: Inspect integration anchor before patching
+        run: |
+          echo "=== Integration script anchor ==="
+          grep -n -B 12 -A 12 "TestStorageActivity manifest anchor not found" bexa-source/scripts/integrate_bexa_ui.py || true
+          echo "=== Amethyst manifests ==="
+          find amethyst -name AndroidManifest.xml -print
+          echo "=== Main launcher activity declarations ==="
+          grep -R -n "TestStorageActivity" amethyst --include=AndroidManifest.xml || true
+
       - name: Integrate BEXA Compose launcher into the runtime APK
         run: python3 bexa-source/scripts/integrate_bexa_ui.py amethyst bexa-source
 
