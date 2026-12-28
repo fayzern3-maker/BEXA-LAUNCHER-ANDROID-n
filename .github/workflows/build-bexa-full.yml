@@ -115,6 +115,26 @@ jobs:
       - name: Integrate BEXA Compose launcher into the runtime APK
         run: python3 bexa-source/scripts/integrate_bexa_ui.py amethyst bexa-source
 
+      - name: Fix Compose LazyColumn items extension import
+        working-directory: amethyst
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("app_pojavlauncher/src/main/java/uz/bexa/launcher/ui/BexaLauncherApp.kt")
+          text = source.read_text(encoding="utf-8")
+          required = "import androidx.compose.foundation.lazy.items"
+          if required not in text:
+              lines = text.splitlines()
+              package_index = next((i for i, line in enumerate(lines) if line.startswith("package ")), None)
+              if package_index is None:
+                  raise SystemExit("BEXA launcher Kotlin package declaration missing")
+              lines.insert(package_index + 1, "")
+              lines.insert(package_index + 2, required)
+              text = "\n".join(lines) + "\n"
+              source.write_text(text, encoding="utf-8")
+          print("Verified LazyColumn list-items extension import.")
+          PY
+
       - name: Apply BEXA Amethyst home styling
         working-directory: amethyst
         run: python3 ../bexa-source/scripts/apply_bexa_ui.py
