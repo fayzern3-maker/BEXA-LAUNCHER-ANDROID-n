@@ -107,21 +107,17 @@ jobs:
           print("BEXA application ID, launcher label and black/silver icon applied.")
           PY
 
-      - name: Apply BEXA Amethyst home styling
-        working-directory: amethyst
-        run: python3 ../bexa-source/scripts/apply_bexa_ui.py
-
-      - name: Inspect integration anchor before patching
+      - name: Inspect upstream launcher activity before integration
         run: |
-          echo "=== Integration script anchor ==="
-          grep -n -B 12 -A 12 "TestStorageActivity manifest anchor not found" bexa-source/scripts/integrate_bexa_ui.py || true
-          echo "=== Amethyst manifests ==="
-          find amethyst -name AndroidManifest.xml -print
-          echo "=== Main launcher activity declarations ==="
-          grep -R -n "TestStorageActivity" amethyst --include=AndroidManifest.xml || true
+          test -f amethyst/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/TestStorageActivity.java
+          grep -n -B 2 -A 3 'android:name=".TestStorageActivity"' amethyst/app_pojavlauncher/src/main/AndroidManifest.xml
 
       - name: Integrate BEXA Compose launcher into the runtime APK
         run: python3 bexa-source/scripts/integrate_bexa_ui.py amethyst bexa-source
+
+      - name: Apply BEXA Amethyst home styling
+        working-directory: amethyst
+        run: python3 ../bexa-source/scripts/apply_bexa_ui.py
 
       - name: Apply automatic Minecraft and loader installation bridge
         run: python3 bexa-source/amethyst-bridge/apply_bexa_bridge.py amethyst
