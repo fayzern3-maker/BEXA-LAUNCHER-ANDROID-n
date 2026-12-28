@@ -361,4 +361,18 @@ version_layout.write_text("""<?xml version="1.0" encoding="utf-8"?>
 </LinearLayout>
 """, encoding="utf-8")
 
+
+# Keep the BEXA launcher interface horizontal on phones.
+manifest = root / "AndroidManifest.xml"
+manifest_text = manifest.read_text(encoding="utf-8")
+for activity_name in (".TestStorageActivity", ".LauncherActivity"):
+    start = manifest_text.find('android:name="' + activity_name + '"')
+    if start < 0:
+        raise RuntimeError("Launcher activity not found: " + activity_name)
+    tag_end = manifest_text.find(">", start)
+    activity_tag = manifest_text[start:tag_end]
+    if 'android:screenOrientation=' not in activity_tag:
+        manifest_text = manifest_text[:tag_end] + ' android:screenOrientation="landscape"' + manifest_text[tag_end:]
+manifest.write_text(manifest_text, encoding="utf-8")
+
 print("BEXA dark glass launcher home UI applied.")
