@@ -138,6 +138,16 @@ jobs:
           print("BEXA integration preflight passed.")
           PY
 
+      - name: Diagnose Minecraft version model API
+        working-directory: amethyst
+        run: |
+          echo "=== BEXA launcher version selector ==="
+          sed -n '250,315p' app_pojavlauncher/src/main/java/uz/bexa/launcher/ui/BexaLauncherApp.kt
+          echo "=== MinecraftVersion declarations and usages ==="
+          grep -R -n -E 'data class MinecraftVersion|class MinecraftVersion|typealias MinecraftVersion|MinecraftVersion\(' app_pojavlauncher/src/main/java app_pojavlauncher/src/main/kotlin 2>/dev/null | head -100 || true
+          echo "=== Catalog model declarations ==="
+          grep -R -n -E 'data class.*Version|releaseTime|versionList|versionManifest' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch 2>/dev/null | head -100 || true
+
       - name: Generate supported language list
         working-directory: amethyst
         run: bash scripts/languagelist_updater.sh
