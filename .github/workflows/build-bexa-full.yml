@@ -1,36 +1,45 @@
-name: BEXA Full Minecraft Launcher
+name: BEXA Full Minecraft Launcher 1.0.4.1
+
 on:
   push:
-    branches: [main]
+    branches: [main, bexa-1.0.4-integrated]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build-amethyst-core:
+  build-bexa-integrated:
     runs-on: ubuntu-22.04
     steps:
-      - name: Checkout Amethyst core
+      - name: Checkout BEXA repository
+        uses: actions/checkout@v4
+
+      - name: Extract BEXA 1.0.4.1 source
+        run: |
+          unzip -q BEXA-LAUNCHER-ANDROID-1.0.4.1-source.zip -d bexa-source
+          test -f bexa-source/scripts/integrate_bexa_ui.py
+          test -f bexa-source/amethyst-bridge/apply_bexa_bridge.py
+
+      - name: Checkout Amethyst 1.1.7 runtime
         uses: actions/checkout@v4
         with:
           repository: AngelAuraMC/Amethyst-Android
-          ref: v3_openjdk
+          ref: refs/tags/1.1.7
           submodules: recursive
           path: amethyst
-
-      - name: Checkout BEXA UI sources
-        uses: actions/checkout@v4
-        with:
-          repository: fayzern3-maker/BEXA-LAUNCHER-ANDROID-n
-          ref: main
-          path: bexa-source
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build platform and Amethyst NDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.3.13750724"
 
       - name: Download Android Java 8 runtime bundle
         uses: dawidd6/action-download-artifact@v9
@@ -46,7 +55,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           validate-wrappers: false
-          gradle-version: '9.6.1'
+          gradle-version: '8.11.1'
 
       - name: Apply BEXA branding
         working-directory: amethyst
@@ -98,18 +107,37 @@ jobs:
           print("BEXA application ID, launcher label and black/silver icon applied.")
           PY
 
-      - name: Apply BEXA custom home UI
+      - name: Apply BEXA Amethyst home styling
         working-directory: amethyst
+        run: python3 ../bexa-source/scripts/apply_bexa_ui.py
+
+      - name: Integrate BEXA Compose launcher into the runtime APK
+        run: python3 bexa-source/scripts/integrate_bexa_ui.py amethyst bexa-source
+
+      - name: Apply automatic Minecraft and loader installation bridge
+        run: python3 bexa-source/amethyst-bridge/apply_bexa_bridge.py amethyst
+
+      - name: Validate integration patches
         run: |
-          mkdir -p scripts
-          cp ../bexa-source/scripts/apply_bexa_ui.py scripts/apply_bexa_ui.py
-          python3 scripts/apply_bexa_ui.py
+          python3 -m py_compile bexa-source/amethyst-bridge/apply_bexa_bridge.py bexa-source/scripts/integrate_bexa_ui.py bexa-source/scripts/apply_bexa_ui.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          manifest = Path("amethyst/app_pojavlauncher/src/main/AndroidManifest.xml")
+          ET.parse(manifest)
+          java = Path("amethyst/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/LauncherActivity.java").read_text()
+          assert "resolveBexaModLoader" in java
+          assert "completePendingBexaInstall" in java
+          assert "waitForBexaVersionCatalog" in java
+          assert Path("amethyst/app_pojavlauncher/src/main/java/uz/bexa/launcher/MainActivity.kt").is_file()
+          print("BEXA integration preflight passed.")
+          PY
 
       - name: Generate supported language list
         working-directory: amethyst
         run: bash scripts/languagelist_updater.sh
 
-      - name: Build BEXA debug APK
+      - name: Build integrated BEXA APK
         working-directory: amethyst
         run: gradle --no-daemon :app_pojavlauncher:assembleDebug
 
@@ -117,12 +145,12 @@ jobs:
         working-directory: amethyst
         run: |
           mkdir -p out
-          cp app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/BEXA-LAUNCHER-0.9.0-debug.apk
+          cp app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/BEXA-LAUNCHER-1.0.4-debug.apk
 
-      - name: Upload BEXA APK
+      - name: Upload one integrated BEXA APK
         uses: actions/upload-artifact@v4
         with:
-          name: BEXA-LAUNCHER-ANDROID-0.9.0-debug
-          path: amethyst/out/BEXA-LAUNCHER-0.9.0-debug.apk
+          name: BEXA-LAUNCHER-ANDROID-1.0.4.1-debug
+          path: amethyst/out/BEXA-LAUNCHER-1.0.4-debug.apk
           if-no-files-found: error
           retention-days: 14
